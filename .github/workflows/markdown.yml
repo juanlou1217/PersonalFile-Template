@@ -1,0 +1,23 @@
+name: Markdown
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: 临时仓库回归测试
+        run: python3 -B scripts/test_check.py
+      - name: 链接和敏感值检查
+        run: python3 scripts/check.py "${{ github.event.pull_request.base.sha }}"
+      - name: 空白检查（不输出原文）
+        if: always()
+        run: |
+          if ! git diff --check "${{ github.event.pull_request.base.sha }}" HEAD >/dev/null; then
+            echo "空白检查未通过，请在本地检查改动。"
+            exit 1
+          fi
